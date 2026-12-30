@@ -51,3 +51,5 @@ def check_eligibility(order_id):
 if __name__ == "__main__":
     for oid in ["ORD-1001", "ORD-1002", "ORD-1003", "ORD-1006", "ORD-1010"]:
         print(oid, check_eligibility(oid))
+    if o["status"] not in ("processing", "delivered"):
+        return result(False, reason="Status needs human review", escalate=True)
