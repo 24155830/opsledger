@@ -18,7 +18,7 @@ def check_eligibility(order_id):
         return result(False, reason="Already refunded", cites=["Refund Policy §3"])
     if o["status"] not in ("processing", "delivered"):
         return result(False, reason="Status needs human review",
-                      cites=["Shipping and SLA §2"], escalate=True)
+                      cites=[], escalate=True)
 
     pct, cites = 0, []
     if o["status"] == "processing":
@@ -27,7 +27,7 @@ def check_eligibility(order_id):
         days = (date.today() - date.fromisoformat(o["delivered_date"])).days
         enterprise = o["tier"] == "Enterprise"
         if o["defective"] and days <= 365:
-            cites = ["Warranty §1", "Refund Policy §4"]
+            cites = ["Warranty §1"]
         else:
             window = 45 if enterprise else 30
             window_cite = "Account Tier Rules §2" if enterprise else "Refund Policy §1"
