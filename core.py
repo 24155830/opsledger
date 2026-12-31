@@ -1,4 +1,4 @@
-﻿"""Database, policy search and the 3 typed tools. All refund rules and maths live here."""
+"""Database, policy search and the 3 typed tools. All refund rules and maths live here."""
 import re, sqlite3, time, uuid
 from datetime import date, timedelta
 from pathlib import Path
@@ -45,7 +45,7 @@ for f in sorted((Path(__file__).parent / "policies").glob("*.md")):
     title, *sections = f.read_text().split("\n## ")
     for s in sections:
         head, body = s.split("\n", 1)
-        CHUNKS.append({"cite": f"[{title.lstrip('# ').strip()} Â§ {head}]", "text": body.strip(), "head": head})
+        CHUNKS.append({"cite": f"[{title.lstrip('# ').strip()} § {head}]", "text": body.strip(), "head": head})
 
 def search(query, k=4):
     q = words(query)
