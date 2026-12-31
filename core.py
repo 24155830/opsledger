@@ -1,4 +1,4 @@
-"""Database, policy search and the 3 typed tools. All refund rules and maths live here."""
+﻿"""Database, policy search and the 3 typed tools. All refund rules and maths live here."""
 import re, sqlite3, time, uuid
 from datetime import date, timedelta
 from pathlib import Path
@@ -39,13 +39,13 @@ reset()
 
 # ---------- keyword retrieval ----------
 STOP = set("a an the is are do does i my me we you your to of for on in and or it what how can will with be if about any get there".split())
-def words(t): return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in STOP}
+def words(t): return {w.rstrip("s") for w in re.findall(r"[a-z0-9]+", re.sub(r"damaged|broken|faulty", "defective", t.lower())) if w not in STOP}
 CHUNKS = []
 for f in sorted((Path(__file__).parent / "policies").glob("*.md")):
     title, *sections = f.read_text().split("\n## ")
     for s in sections:
         head, body = s.split("\n", 1)
-        CHUNKS.append({"cite": f"[{title.lstrip('# ').strip()} § {head}]", "text": body.strip(), "head": head})
+        CHUNKS.append({"cite": f"[{title.lstrip('# ').strip()} Â§ {head}]", "text": body.strip(), "head": head})
 
 def search(query, k=4):
     q = words(query)
@@ -138,3 +138,4 @@ def execute_refund(a: Execute, chaos: bool, trace: list):
         trace.append("compensation: shipment restored")
     alert(a.order_id, "Refund failed after 3 attempts; shipment state restored; needs a human.")
     return f"The refund for {a.order_id} failed after 3 attempts. No money moved, the shipment is unchanged, and I escalated it to a human."
+

@@ -1,4 +1,4 @@
-"""Conversation state and the capped tool loop. The LLM only reads the user's message."""
+﻿"""Conversation state and the capped tool loop. The LLM only reads the user's message."""
 import os, re, threading, uuid
 from typing import Literal, Optional
 from pydantic import BaseModel
@@ -17,7 +17,7 @@ def parse_rules(msg):
     low = msg.lower()
     oid = re.search(r"\ba\d{4}\b", low)
     defect = False if re.search(r"not (defective|broken|damaged)", low) else True if re.search(r"defective|broken|damaged|faulty", low) else None
-    if re.search(r"never ?mind|don't refund|do not refund|cancel (the |that |my )?request", low): intent = "cancel"
+    if re.search(r"never ?mind|don't refund|do not refund|(don.?t|do not) want (a |any )?refund|cancel (the |that |my )?request", low): intent = "cancel"
     elif re.search(r"^(what|how|when|why|is|are|does|do|can)\b", low) and not oid: intent = "question"
     elif oid or re.search(r"refund|money back|return", low) or defect is not None: intent = "refund"
     else: intent = "question"
@@ -105,3 +105,4 @@ def approve(sid, key, chaos):
         done[key] = core.execute_refund(a, chaos, trace)
         pending.pop(sid)
         return {"reply": done[key], "trace": trace}
+
