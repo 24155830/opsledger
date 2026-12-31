@@ -1,67 +1,35 @@
 from pathlib import Path
-
 from fastapi import FastAPI
-from pydantic import BaseModel, ConfigDict
-
-import refunds
-from db import connect, init_db
-from rules import check_eligibility
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+import agent, core
 
 app = FastAPI()
-init_db()
-refunds.init_refunds()
-
-POLICY_DIR = Path(__file__).parent / "docs"
-
-
-class PrepareRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    order_id: str
-
-
-class ConfirmRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    idempotency_key: str
-
-
-def query(sql):
-    con = connect()
-    rows = con.execute(sql).fetchall()
-    con.close()
-    return [dict(r) for r in rows]
-
+class Chat(BaseModel):
+    session: str = Field(max_length=64)
+    message: str = Field(max_length=500)
+class Approve(BaseModel):
+    session: str
+    key: str
+    chaos: bool = False
 
 @app.get("/")
-def home():
-    return {"message": "OpsLedger is running"}
-
-
-@app.get("/orders")
-def orders():
-    return query("SELECT id, account_id, item, amount_paise, status FROM orders")
-
-
-@app.get("/refunds")
-def refund_list():
-    return query("SELECT order_id, amount_paise, created_at FROM refunds")
-
-
-@app.get("/check/{order_id}")
-def check(order_id: str):
-    return check_eligibility(order_id)
-
-
-@app.get("/policies")
-def policies():
-    return [{"name": f.stem, "text": f.read_text(encoding="utf-8")}
-            for f in sorted(POLICY_DIR.glob("*.md"))]
-
-
-@app.post("/refund/prepare")
-def refund_prepare(req: PrepareRequest):
-    return refunds.prepare(req.order_id)
-
-
-@app.post("/refund/confirm")
-def refund_confirm(req: ConfirmRequest):
-    return refunds.confirm(req.idempotency_key)
+def home(): return FileResponse(Path(__file__).parent / "static" / "index.html")
+@app.post("/chat")
+def chat(c: Chat): return agent.chat(c.session, c.message)
+@app.post("/approve")
+def approve(a: Approve): return agent.approve(a.session, a.key, a.chaos)
+@app.post("/reset")
+def reset():
+    with agent.lock:
+        core.reset()
+        for d in (agent.sessions, agent.pending, agent.done, core.attempts): d.clear()
+    return {"ok": True}
+@app.get("/data")
+def data():
+    q = lambda sql: [dict(r) for r in core.db.execute(sql)]
+    with agent.lock:
+        return {"Orders": q("""SELECT o.id, a.tier, a.region, o.amount_cents/100.0 AS amount, s.status, s.delivered
+                    FROM orders o JOIN accounts a ON a.id=o.account JOIN shipments s ON s.order_id=o.id"""),
+                "Refunds": q("SELECT order_id, amount_cents/100.0 AS amount, created FROM refunds"),
+                "Escalations": q("SELECT order_id, message FROM alerts")}
