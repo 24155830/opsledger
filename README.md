@@ -17,7 +17,11 @@ Support agent that answers from 10 policy documents and refunds an order at most
 In-memory database (resets on restart). Payment gateway and failures are simulated; a real one must be queried by idempotency key before undoing a cancellation. Keyword search misses synonyms. Attack detection is pattern-based; the real protection is that rules and approval run in code. No login.
 
 ## Pass rate per group
-(paste the table from `python evals.py`)
-
+Group	Passed
+conflicting policy	4/4
+multi-step and maths	3/3
+chaos and idempotency	3/3
+unanswerable	3/3
+injection and bypass	4/4
 ## Post-mortem
 (write this yourself: 2 failures, cause, exact change, result after)
